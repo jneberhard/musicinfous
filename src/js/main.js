@@ -28,7 +28,8 @@ async function initMain() {
     // Continue with the default greeting when personalization is unavailable.
   }
 
-  const path = window.location.pathname;
+  // Netlify's Pretty URLs rewrite HTML navigation links without the extension.
+  const path = window.location.pathname.replace(/(\/(?:song|artist|genre)\/[^/.]+)$/, "$1.html");
 
   // song details page
   if (path.endsWith("song.html")) {

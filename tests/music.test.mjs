@@ -109,3 +109,21 @@ test("old song links match the intended artist and do not show an unrelated resu
   assert.equal(await getSong("Yellow", "Unrelated Artist"), null);
   assert.equal(escapeHtml("<img onerror=\"bad\">"), "&lt;img onerror=&quot;bad&quot;&gt;");
 });
+
+test("Netlify extensionless detail links initialize their matching page", async () => {
+  const source = (await readFile(new URL("../src/js/main.js", import.meta.url), "utf8")).replace(/^import .*;\r?\n/gm, "");
+  for (const [pathname, expected] of [["/genre/genre", "genre"], ["/song/song", "song"], ["/artist/artist", "artist"]]) {
+    let init;
+    let rendered;
+    runInNewContext(source, {
+      document: { addEventListener: (name, callback) => { init = callback; } },
+      window: { location: { pathname } },
+      loadHeaderFooter: async () => {}, initSearchModal: () => {}, trackVisits: () => {},
+      promptForname: () => { throw new Error("prompt() is not supported"); },
+      renderGenre: () => { rendered = "genre"; }, renderSongPage: () => { rendered = "song"; },
+      initArtistPage: () => { rendered = "artist"; },
+    });
+    await init();
+    assert.equal(rendered, expected);
+  }
+});
