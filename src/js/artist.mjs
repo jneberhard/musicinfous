@@ -1,93 +1,27 @@
-const LASTFM_API_KEY = "3479d48246e74981bf9426d21276ae3d";
+import { searchArtists, getArtist, getArtistSongs, songLink, escapeHtml } from "./music.mjs";
 
-// Fetch artist info by name from MusicBrainz
-export async function fetchArtistInfo(name) {
-  try {
-    const res = await fetch(`https://musicbrainz.org/ws/2/artist?query=${encodeURIComponent(name)}&fmt=json&limit=1`);
-    if (!res.ok) throw new Error("MusicBrainz error");
-    const data = await res.json();
-    return data.artists?.[0] || null;
-  } catch (err) {
-    console.error("Failed to fetch artist info:", err);
-    return null;
-  }
-}
-
-// Fetch popular tracks from Last.fm
-export async function fetchTopSongs(artistName, limit = 20) {
-  try {
-    const res = await fetch(
-      `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(artistName)}&api_key=${LASTFM_API_KEY}&format=json`
-    );
-    const data = await res.json();
-    const bio = data.artist?.bio?.summary || "";
-
-    const tracksRes = await fetch(
-      `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(artistName)}&api_key=${LASTFM_API_KEY}&format=json&limit=${limit}`
-    );
-    const tracksData = await tracksRes.json();
-    let topTracks = tracksData.toptracks?.track || [];
-    const seen = new Set();
-    topTracks = topTracks.filter((track) => {
-      if (seen.has(track.name)) return false;
-      seen.add(track.name);
-      return true;
-    });
-
-    return { bio, topTracks };
-  } catch (err) {
-    console.error("Failed to fetch artist details:", err);
-    return { bio: "", topTracks: [] };
-  }
-}
-
-// Initialize artist page
 export async function initArtistPage() {
   const params = new URLSearchParams(window.location.search);
-  const artistName = params.get("name");
-  if (!artistName) return;
-
+  const name = params.get("name");
   const container = document.getElementById("artist-page-container");
-  if (!container) return;
-
-  container.innerHTML = `<p>Loading artist info...</p>`;
-
-  const artist = await fetchArtistInfo(artistName);
-  if (!artist) {
-    container.innerHTML = "<p>Artist not found.</p>";
-    return;
+  if (!name || !container) return;
+  container.textContent = "Loading artist info...";
+  try {
+    const artist = params.get("id") ? await getArtist(params.get("id"))
+      : (await searchArtists(name)).find((item) => item.name.toLowerCase() === name.toLowerCase());
+    if (!artist) {
+      container.textContent = "Artist not found.";
+      return;
+    }
+    const songs = await getArtistSongs(artist.id);
+    container.innerHTML = `<div class="artist-center"><h2>${escapeHtml(artist.name)}</h2>
+      <p>${escapeHtml(artist.genre)}</p>
+      ${artist.url ? `<p><a href="${escapeHtml(artist.url)}" target="_blank" rel="noopener">View on Apple Music / iTunes</a></p>` : ""}
+      <h3>Popular Songs on iTunes</h3>
+      <ul id="artist-songs-list">${songs.length ? songs.map((song, index) => `
+        <li class="list-item"><span class="track-number">${index + 1}.</span>
+        <a href="${escapeHtml(songLink(song))}">${escapeHtml(song.title)}</a></li>`).join("") : "<li>No songs available.</li>"}</ul></div>`;
+  } catch {
+    container.textContent = "Unable to load artist information. Please try again shortly.";
   }
-
-  const { bio, topTracks } = await fetchTopSongs(artistName);
-
-  if (!topTracks.length) {
-    container.innerHTML = `
-      <h2>${artist.name}</h2>
-      <p>${bio}</p>
-      <p>No top songs found.</p>
-    `;
-    return;
-  }
-
-  container.innerHTML = `
-  <div class="artist-center">
-    <h2>${artist.name}</h2>
-    <p>${bio}</p>
-    <h3>Top Songs</h3>
-    <ul id="artist-songs-list">
-      ${topTracks
-        .map(
-          (track, index) => `
-        <li class="list-item">
-          <span class="track-number">${index + 1}.</span>
-          <a href="/song/song.html?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist.name)}">
-            ${track.name}
-          </a>
-        </li>
-      `
-        )
-        .join("")}
-    </ul>
-  </div>
-  `;
 }

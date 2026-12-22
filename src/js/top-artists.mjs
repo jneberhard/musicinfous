@@ -1,52 +1,27 @@
-const API_KEY = "3479d48246e74981bf9426d21276ae3d";
-const TOP_ARTISTS_LIMIT = 30;
+import { getChart, artistLink, escapeHtml } from "./music.mjs";
 
-// --- Fetch top artists ---
-export async function loadTopArtists() {
-  const url = `https://ws.audioscrobbler.com/2.0/?method=geo.gettopartists&country=${encodeURIComponent(
-    "United States"
-  )}&api_key=${API_KEY}&format=json&limit=${TOP_ARTISTS_LIMIT}`;
-
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Last.fm API error! Status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    if (!data.topartists?.artist) {
-      throw new Error("No top artists found.");
-    }
-
-    // Return simplified array
-    return data.topartists.artist.map((artist) => ({
-      name: artist.name,
-      url: artist.url || "#",
-    }));
-  } catch (err) {
-    console.error("Failed to fetch top artists:", err);
-    throw err;
-  }
+// This list follows artists' first appearances in the iTunes song chart.
+export async function loadTopArtists(genre = null) {
+  const songs = await getChart(genre);
+  const seen = new Set();
+  return songs.filter((song) => {
+    const key = song.artistId || song.artist.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 30).map((song) => ({ id: song.artistId, name: song.artist }));
 }
 
-// --- Render artists to the page ---
-export async function renderTopArtists() {
-  const topArtistsContainer = document.querySelector(".top-artists ul");
-  if (!topArtistsContainer) return;
-
+export async function renderTopArtists(genre = null) {
+  const container = document.querySelector(".top-artists ul");
+  if (!container) return;
+  container.innerHTML = "<li>Loading artists...</li>";
   try {
-    const artists = await loadTopArtists();
-    topArtistsContainer.innerHTML = artists
-      .slice(0, 30)
-      .map((artist, index) =>
-          `<li class="list-item">
-            <span class="artist-rank">${index + 1}.</span>
-            <a href="/artist/artist.html?name=${encodeURIComponent(artist.name)}">${artist.name}</a>
-            </li>`
-      )
-      .join("");
-  } catch (err) {
-    console.error("Failed to render top artists:", err);
-    topArtistsContainer.innerHTML = "<li>Unable to load top artists.</li>";
+    const artists = await loadTopArtists(genre);
+    container.innerHTML = artists.length ? artists.map((artist, index) => `
+      <li class="list-item"><span class="artist-rank">${index + 1}.</span>
+        <a href="${escapeHtml(artistLink(artist))}">${escapeHtml(artist.name)}</a></li>`).join("") : "<li>No chart artists available.</li>";
+  } catch {
+    container.innerHTML = "<li>Unable to load artists. Please try again shortly.</li>";
   }
 }

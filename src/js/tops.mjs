@@ -18,13 +18,13 @@ export async function initTopsPage() {
 
   // Render based on category
   if (category === "Top Songs") {
-    topTitle.textContent = "Top Songs";
+    topTitle.textContent = "iTunes Top Songs";
     if (topSongsDiv) {
       topSongsDiv.style.display = "block";
       renderTopSongs();
     }
   } else if (category === "Top Artists") {
-    topTitle.textContent = "Top Artists";
+    topTitle.textContent = "Artists in the iTunes Song Chart";
     if (topArtistsDiv) {
       topArtistsDiv.style.display = "block";
       renderTopArtists();

@@ -7,9 +7,9 @@
   "scripts": {
     "start": "vite",
     "build": "vite build --emptyOutDir",
-    "lint": "eslint *.js src/**/*.js",
+    "lint": "eslint *.js src/js netlify/functions tests",
     "format": "prettier --ignore-path ./.gitignore --write '*.{html,json,js,ts,css}'",
-    "test": "jest",
+    "test": "node --test tests/*.test.mjs",
     "dev": "npm run build && vite",
     "preview": "npm run build && vite preview",
     "spellcheck": "cspell --config ./.vscode/cspell.json \"*.{html,js,css,md}\"",

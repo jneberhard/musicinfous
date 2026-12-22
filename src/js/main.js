@@ -9,21 +9,24 @@ import { renderSongResults } from "./songs.mjs";
 import { renderArtistsPage } from "./artists.mjs";
 import { initArtistPage } from "./artist.mjs";
 import { renderGenre, loadGenres } from "./genre.mjs";
-import { promptForname, displayUserData, getUserData, saveUserData } from "./user.mjs";
+import { promptForname, displayUserData } from "./user.mjs";
 
 async function initMain() {
   await loadHeaderFooter();
   initSearchModal();
-  trackVisits();
-
-  //ask for name or pull from existing
-  const name = promptForname();
-  if (name) {
-    const greeting = document.getElementById("greeting");
-    if (greeting) greeting.textContent = `Welcome, ${name}!`;
+  // Personalization is optional. Blocked prompts/storage or old malformed saved
+  // data must not stop music requests on any page.
+  try {
+    trackVisits();
+    const name = promptForname();
+    if (name) {
+      const greeting = document.getElementById("greeting");
+      if (greeting) greeting.textContent = `Welcome, ${name}!`;
+    }
+    displayUserData();
+  } catch {
+    // Continue with the default greeting when personalization is unavailable.
   }
-
-  displayUserData();
 
   const path = window.location.pathname;
 

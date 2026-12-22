@@ -1,18 +1,22 @@
 import { resolve } from "path";
 import { defineConfig } from "vite";
+import { handler } from "./netlify/functions/music.js";
+
+function musicApi() {
+  const install = (server) => {
+    server.middlewares.use("/api/music", async (req, res) => {
+      const url = new URL(req.url, "http://localhost");
+      const result = await handler({ httpMethod: req.method, queryStringParameters: Object.fromEntries(url.searchParams) });
+      res.writeHead(result.statusCode, result.headers);
+      res.end(result.body);
+    });
+  };
+  return { name: "music-api", configureServer: install, configurePreviewServer: install };
+}
 
 export default defineConfig({
   root: "src/",
-
-  server: {
-    proxy: {
-      "/api": {
-        target: "http://localhost:3000", // Your Node/Express server
-        changeOrigin: true,
-        secure: false,
-      },
-    },
-  },
+  plugins: [musicApi()],
 
   build: {
     outDir: "../dist",

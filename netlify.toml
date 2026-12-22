@@ -4,7 +4,12 @@
   # Vite outputs to "dist" by default
   publish = "dist"
 
-# Redirect all requests to index.html (SPA routing support)
+[[redirects]]
+  from = "/api/music"
+  to = "/.netlify/functions/music"
+  status = 200
+
+# Existing HTML pages are served before this fallback.
 [[redirects]]
   from = "/*"
   to = "/index.html"
