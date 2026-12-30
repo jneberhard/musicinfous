@@ -668,3 +668,9 @@ FodyWeavers.xsd
 # Additional files built by Visual Studio
 # Local Netlify folder
 .netlify
+
+.cert/
+*.pem
+.env
+.env.*
+!.env.example

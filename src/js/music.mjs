@@ -35,7 +35,7 @@ function normalizeTrack(track) {
   return {
     id: track.trackId, title: track.trackName, artist: track.artistName,
     artistId: track.artistId, album: track.collectionName || "Unknown",
-    image: track.artworkUrl100 || "", url: track.trackViewUrl || "",
+    image: safeHttpsUrl(track.artworkUrl100), url: safeHttpsUrl(track.trackViewUrl),
     lengthSec: track.trackTimeMillis ? Math.floor(track.trackTimeMillis / 1000) : null,
     releaseDate: track.releaseDate?.slice(0, 10) || "Unknown",
     genres: track.primaryGenreName ? [track.primaryGenreName] : [],
@@ -51,8 +51,8 @@ export async function getChart(genre = null, limit = 100) {
     id: entry.id?.attributes?.["im:id"], title: entry["im:name"]?.label || "Unknown",
     artist: entry["im:artist"]?.label || "Unknown",
     artistId: entry["im:artist"]?.attributes?.href?.match(/\/(?:id)?(\d+)(?:[/?]|$)/)?.[1],
-    image: entry["im:image"]?.at(-1)?.label || "",
-    url: entry.id?.label || "",
+    image: safeHttpsUrl(entry["im:image"]?.at(-1)?.label),
+    url: safeHttpsUrl(entry.id?.label),
   }));
 }
 
@@ -65,7 +65,7 @@ export async function searchArtists(query) {
   const data = await musicRequest("artists", { q: query, limit: 40 });
   return (data.results || []).map((artist) => ({
     id: artist.artistId, name: artist.artistName,
-    genre: artist.primaryGenreName || "", url: artist.artistLinkUrl || "",
+    genre: artist.primaryGenreName || "", url: safeHttpsUrl(artist.artistLinkUrl),
   }));
 }
 
@@ -84,7 +84,7 @@ export async function getArtistSongs(id) {
 export async function getArtist(id) {
   const data = await musicRequest("artist", { id });
   const artist = data.results?.find((item) => item.wrapperType === "artist");
-  return artist ? { id: artist.artistId, name: artist.artistName, genre: artist.primaryGenreName || "", url: artist.artistLinkUrl || "" } : null;
+  return artist ? { id: artist.artistId, name: artist.artistName, genre: artist.primaryGenreName || "", url: safeHttpsUrl(artist.artistLinkUrl) } : null;
 }
 
 export async function getSong(title, artist, id) {
@@ -98,4 +98,15 @@ export async function getSong(title, artist, id) {
   return results.find((song) => normalize(song.title) === normalize(title) && normalize(song.artist) === normalize(artist))
     || results.find((song) => normalize(song.artist) === normalize(artist) && normalize(song.title).includes(normalize(title)))
     || null;
+}
+
+
+// HTML escaping alone does not prevent javascript: links.
+export function safeHttpsUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
 }

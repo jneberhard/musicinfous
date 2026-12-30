@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { handler } from "../netlify/functions/music.js";
 import { requestJson } from "../src/js/api.mjs";
-import { getChart, getSong, searchTracks, searchArtists, getArtist, getArtistSongs, escapeHtml } from "../src/js/music.mjs";
+import { getChart, getSong, searchTracks, searchArtists, getArtist, getArtistSongs, escapeHtml, safeHttpsUrl } from "../src/js/music.mjs";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -126,4 +126,11 @@ test("Netlify extensionless detail links initialize their matching page", async 
     await init();
     assert.equal(rendered, expected);
   }
+});
+
+test("external provider links must use an HTTPS URL", () => {
+  for (const value of ["javascript:alert(1)", "data:text/html,evil", "http://example.com", "//example.com", "https://user:password@example.com"]) {
+    assert.equal(safeHttpsUrl(value), "");
+  }
+  assert.equal(safeHttpsUrl("https://music.apple.com/us/song/example"), "https://music.apple.com/us/song/example");
 });
